@@ -1,39 +1,15 @@
-# Surface defeated/expired proposals + Re-propose
+# Fix the WalletConnect "getDefaultChain" crash
 
-Make failed governance proposals visible and recoverable in admin, without manual SQL.
+## What's happening
+The error comes from the WalletConnect admin option in the wallet library. When a WalletConnect session (often an old one restored from the last visit) tells the app "the network changed", the library tries to look up the app's default network, but none was ever given to that wallet, so it crashes. It's noisy, it shows up as an unhandled error, and it can stop the admin sign-in from finishing.
 
-## Changes
+## Plan
+1. Give the WalletConnect admin wallet Base as its default network, plus the app's project ID, when it's set up.
+2. Pass Base as the network everywhere admin wallets connect or reconnect automatically (the admin connect button and auto-reconnect), so a restored session always has a network.
+3. Add a small safety net that quietly ignores this one known library error instead of letting it surface as a crash, so an old saved session can't break the page.
+4. Check it: sign in as admin with MetaMask and with WalletConnect, reload the page, switch networks in the wallet, and make sure there's no error and sign-in completes.
 
-### 1. Governance sync — write a terminal status
-
-In the existing governor state polling (wherever `executed_at` is set after a successful execute), add the symmetric path:
-
-- If on-chain `state()` returns `Defeated (3)`, `Canceled (2)`, or `Expired (6)` and the draft is still `pending_vote` / `queued`, set `bounty_drafts.status = 'defeated'` and stamp `outcome_notes` with the on-chain state label.
-- Keep `dao_proposal_id` on the row so we have an audit trail.
-
-This makes `useTreasuryHeadroom` automatically stop reserving headroom for those drafts (the recent fix already excludes anything not in active/queued/executing).
-
-### 2. Admin UI — show defeated drafts with a Re-propose action
-
-On `/admin/bounties`, add a collapsed "Defeated / Expired" section below the active list:
-
-- Lists drafts where `status = 'defeated'` (newest first).
-- Each row: name, reward, vote counts, on-chain state label, "RE-PROPOSE" button.
-- "RE-PROPOSE" clones the draft into a fresh `bounty_drafts` row (new id, `status = 'pending_vote'`, fresh `vote_opens_at` / `vote_closes_at`, cleared `dao_proposal_id` / `on_chain_bounty_id` / `executed_at` / snapshot fields) and toasts success. The old defeated row stays in place for history.
-
-### 3. Past Props page
-
-`/governance/past` already reads from `bounty_drafts`. Confirm defeated rows render with the right badge; add a `DEFEATED` chip variant if missing.
-
-## Technical notes
-
-- No schema migration: `bounty_drafts.status` is a free `text` column, so `'defeated'` is a valid value the moment we start writing it. The trigger `tg_bounty_drafts_protect_cols` already restricts status updates to admins, which is what we want.
-- Re-propose runs entirely client-side as an admin insert (admin RLS already allows it). No edge function needed.
-- The governor state read should reuse the existing helper in `src/lib/governor.ts` (`PROPOSAL_STATE_LABEL`).
-- Scope is intentionally small — no new tables, no edge functions, no contract calls beyond the existing state poll.
-
-## Out of scope
-
-- Auto-deleting defeated drafts.
-- Editing draft fields during re-propose (admin can edit the new row afterward like any other draft).
-- Pushing the re-proposed draft straight back on-chain — it starts as `pending_vote` and follows the normal flow.
+## Technical details
+- `src/lib/thirdweb.ts`: `createWallet("walletConnect", { walletConfig: { defaultChain: base } })` (confirm the exact option name against the installed thirdweb 5.119 types before editing) and do the same for MetaMask/Coinbase if the type allows.
+- Admin `ConnectButton` / `AutoConnect` usages: add `chain={base}` and `chains={[base]}`.
+- `src/main.tsx`: an `unhandledrejection` listener that calls `preventDefault()` only when the message includes `getDefaultChain`.
