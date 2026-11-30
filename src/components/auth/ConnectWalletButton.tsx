@@ -5,7 +5,15 @@ import {
   useActiveWallet,
   ConnectButton,
 } from "thirdweb/react";
-import { thirdwebClient, baseChain, wallets, adminWallets } from "@/lib/thirdweb";
+import {
+  thirdwebClient,
+  baseChain,
+  supportedChains,
+  appMetadata,
+  walletConnectConfig,
+  wallets,
+  adminWallets,
+} from "@/lib/thirdweb";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -149,6 +157,10 @@ export function ConnectWalletButton({ mode = "default", label }: Props) {
       <ConnectButton
         client={thirdwebClient}
         chain={baseChain}
+        chains={supportedChains}
+        appMetadata={appMetadata}
+        {...(walletConnectConfig ? { walletConnect: walletConnectConfig } : {})}
+        autoConnect={false}
         wallets={isAdmin ? adminWallets : wallets}
         connectButton={{
           label: label ?? (isAdmin ? "ADMIN ENTER →" : "ENTER →"),

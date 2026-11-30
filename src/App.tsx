@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { ThirdwebProvider } from "thirdweb/react";
+import { AutoConnect, ThirdwebProvider } from "thirdweb/react";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -47,12 +47,19 @@ import { AdminGuard } from "@/components/auth/AdminGuard";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { RoleGate } from "@/components/auth/RoleGate";
 import { Footer } from "@/components/layout/Footer";
+import { thirdwebClient, baseChain, allWallets, appMetadata } from "@/lib/thirdweb";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <ThirdwebProvider>
     <QueryClientProvider client={queryClient}>
+      <AutoConnect
+        client={thirdwebClient}
+        wallets={allWallets}
+        chain={baseChain}
+        appMetadata={appMetadata}
+      />
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
         <TooltipProvider>
           <Toaster />
