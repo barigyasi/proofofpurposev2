@@ -49,3 +49,21 @@ export async function refundCharge(
   if (data?.error) throw new Error(data.error);
   return data as { ok: true; tx_hash: string };
 }
+
+export interface PoolRefundAllowance {
+  per_refund_usdc: number;
+  window_usdc: number;
+  window_days: number;
+  used_usdc: number;
+  remaining_usdc: number;
+}
+
+/** What the signed-in vendor may still refund from the shared pool. */
+export async function poolRefundAllowance(): Promise<PoolRefundAllowance> {
+  const { data, error } = await supabase.functions.invoke("vendor-redeem-refund", {
+    body: { action: "allowance" },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return data as PoolRefundAllowance;
+}

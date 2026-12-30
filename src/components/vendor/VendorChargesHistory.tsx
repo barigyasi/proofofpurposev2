@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { cancelCharge, refundCharge } from "@/lib/vendorCharges";
+import { cancelCharge, refundCharge, poolRefundAllowance, type PoolRefundAllowance } from "@/lib/vendorCharges";
 import { ReceiptDialog } from "@/components/receipts/ReceiptDialog";
 
 type Charge = {
@@ -59,6 +59,25 @@ export function VendorChargesHistory({ vendorWallet }: { vendorWallet: string })
   const [reason, setReason] = useState("");
   const [source, setSource] = useState<"vendor" | "pool">("vendor");
   const [busy, setBusy] = useState(false);
+  const [allowance, setAllowance] = useState<PoolRefundAllowance | null>(null);
+
+  // Load the vendor's pool allowance each time the refund dialog opens.
+  useEffect(() => {
+    if (!refundingFor) return;
+    let live = true;
+    setAllowance(null);
+    poolRefundAllowance().then((a) => { if (live) setAllowance(a); }).catch(() => {});
+    return () => { live = false; };
+  }, [refundingFor]);
+
+  const refundAmount = refundingFor?.usdc_payout ?? 0;
+  const poolBlocked = !allowance
+    ? null
+    : refundAmount > allowance.per_refund_usdc
+      ? `Pool refunds are limited to $${allowance.per_refund_usdc.toFixed(2)} each.`
+      : refundAmount > allowance.remaining_usdc
+        ? `Only $${allowance.remaining_usdc.toFixed(2)} of your pool allowance is left.`
+        : null;
   const [openReceipt, setOpenReceipt] = useState<number | null>(null);
   const [emailing, setEmailing] = useState<number | null>(null);
 
@@ -184,8 +203,17 @@ export function VendorChargesHistory({ vendorWallet }: { vendorWallet: string })
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="vendor">My wallet (USDC approval required)</SelectItem>
+                  <SelectItem value="pool" disabled={!!poolBlocked}>POP refund pool</SelectItem>
                 </SelectContent>
               </Select>
+              {allowance && (
+                <p className="mt-1.5 text-xs text-muted-foreground" data-testid="pool-allowance">
+                  Refund pool: up to ${allowance.per_refund_usdc.toFixed(2)} per refund,
+                  ${allowance.remaining_usdc.toFixed(2)} of ${allowance.window_usdc.toFixed(2)} left
+                  for these {allowance.window_days} days.
+                  {poolBlocked && <span className="block text-destructive">{poolBlocked}</span>}
+                </p>
+              )}
             </div>
             <div>
               <Label>Reason (optional)</Label>
