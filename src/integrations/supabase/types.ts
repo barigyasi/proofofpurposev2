@@ -1378,6 +1378,27 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number
       }
+      public_story_by_slug: {
+        Args: { _slug: string }
+        Returns: {
+          author_avatar_url: string
+          author_name: string
+          body_md: string
+          category: Database["public"]["Enums"]["blog_category"]
+          cover_url: string
+          created_at: string
+          excerpt: string
+          id: string
+          is_featured: boolean
+          published_at: string
+          read_time_minutes: number
+          slug: string
+          status: Database["public"]["Enums"]["blog_post_status"]
+          tags: string[]
+          title: string
+          updated_at: string
+        }[]
+      }
       snapshot_bounty_draft_metrics: {
         Args: { _draft_id: string }
         Returns: {

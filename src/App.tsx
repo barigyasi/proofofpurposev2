@@ -116,11 +116,7 @@ const App = () => (
               />
               <Route
                 path="/stories/:slug"
-                element={
-                  <AuthGuard>
-                    <RoleGate anyOf={["donor", "catalyst", "admin"]}><StoryDetail /></RoleGate>
-                  </AuthGuard>
-                }
+                element={<StoryDetail />}
               />
               <Route path="/receipts/:tokenId" element={<Receipt />} />
               <Route path="*" element={<NotFound />} />

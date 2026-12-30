@@ -7,11 +7,16 @@ import { Seo } from "@/components/Seo";
 import { MarkdownView } from "@/components/blog/MarkdownView";
 import { PostCard } from "@/components/blog/PostCard";
 import { useBlogPost } from "@/hooks/useBlogPost";
+import { useSessionRoles } from "@/hooks/useSessionRoles";
 import { CATEGORY_LABEL, formatDate } from "@/lib/blog";
 
 export default function StoryDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { post, author, related, loading, notFound } = useBlogPost(slug);
+  const { roles } = useSessionRoles();
+  // The Stories list is members-only; everyone else gets a way back to the home page.
+  const canBrowse = roles.some((r) => r === "donor" || r === "catalyst" || r === "admin");
+  const backTo = canBrowse ? "/stories" : "/";
 
   async function share() {
     const url = window.location.href;
@@ -49,7 +54,7 @@ export default function StoryDetail() {
         <h1 className="font-display text-4xl">Story not found</h1>
         <p className="mt-3 text-muted-foreground">It may have been moved or unpublished.</p>
         <Button asChild className="brutal-primary brutal-hover mt-6 font-display">
-          <Link to="/stories">← BACK TO STORIES</Link>
+          <Link to={backTo}>{canBrowse ? "← BACK TO STORIES" : "← BACK HOME"}</Link>
         </Button>
       </main>
     );
@@ -71,10 +76,10 @@ export default function StoryDetail() {
       </Helmet>
 
       <Link
-        to="/stories"
+        to={backTo}
         className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-3 w-3" /> All stories
+        <ArrowLeft className="h-3 w-3" /> {canBrowse ? "All stories" : "Proof of Purpose"}
       </Link>
 
       <header className="mt-6">

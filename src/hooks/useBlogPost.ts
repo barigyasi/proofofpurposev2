@@ -22,38 +22,53 @@ export function useBlogPost(slug: string | undefined) {
     setNotFound(false);
 
     (async () => {
-      const { data, error } = await supabase
-        .from("blog_posts")
-        .select("*")
-        .eq("slug", slug)
-        .maybeSingle();
+      // Published stories are open to anyone with the link. Anything else
+      // (drafts, pending, rejected) is only readable by its author or an admin.
+      const { data: pub } = await supabase.rpc("public_story_by_slug", { _slug: slug });
       if (cancelled) return;
-      if (error || !data) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-      const p = data as BlogPost;
-      setPost(p);
+      const row = Array.isArray(pub) ? pub[0] : null;
 
-      const [authorRes, relRes] = await Promise.all([
-        supabase
+      let p: BlogPost;
+      let a: BlogAuthor | null = null;
+      if (row) {
+        const { author_name, author_avatar_url, ...rest } = row;
+        p = { ...rest, author_id: null, review_note: null, scheduled_for: null } as unknown as BlogPost;
+        a = { display_name: author_name, username: null, avatar_url: author_avatar_url };
+      } else {
+        const { data, error } = await supabase
+          .from("blog_posts")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (cancelled) return;
+        if (error || !data) {
+          setNotFound(true);
+          setLoading(false);
+          return;
+        }
+        p = data as BlogPost;
+        const authorRes = await supabase
           .from("profiles")
           .select("display_name,username,avatar_url")
           .eq("id", p.author_id)
-          .maybeSingle(),
-        supabase
-          .from("blog_posts")
-          .select("*")
-          .eq("status", "published")
-          .eq("category", p.category)
-          .neq("id", p.id)
-          .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(3),
-      ]);
+          .maybeSingle();
+        if (cancelled) return;
+        a = (authorRes.data as BlogAuthor) ?? null;
+      }
+      setPost(p);
+      setAuthor(a);
+
+      // "More like this" only fills for members who can browse the Stories list.
+      const relRes = await supabase
+        .from("blog_posts")
+        .select("*")
+        .eq("status", "published")
+        .eq("category", p.category)
+        .neq("id", p.id)
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(3);
 
       if (cancelled) return;
-      setAuthor((authorRes.data as BlogAuthor) ?? null);
       setRelated(((relRes.data ?? []) as BlogPost[]));
       setLoading(false);
 
