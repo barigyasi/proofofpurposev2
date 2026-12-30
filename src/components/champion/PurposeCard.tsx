@@ -173,10 +173,7 @@ export function PurposeCard({ address, onShowQR }: Props) {
               <div className="purpose-card-sheen" aria-hidden="true" />
               <div className="relative flex h-full flex-col justify-between p-5 sm:p-7">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <img src={popLogo} alt="POP" className="purpose-card-logo h-6 w-auto object-contain sm:h-7" />
-                    <span className="font-display text-base tracking-tight sm:text-lg">PURPOSE</span>
-                  </div>
+                  <img src={popLogo} alt="POP" className="purpose-card-logo h-6 w-auto object-contain sm:h-7" />
                   <span className="purpose-card-muted font-mono text-[9px] uppercase tracking-[0.18em] sm:text-[10px]">{variant}</span>
                 </div>
                 <div className="min-w-0">
