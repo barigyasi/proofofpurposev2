@@ -321,7 +321,10 @@
   .purpose-card-muted { color: hsl(var(--material-ink) / .68); }
   .purpose-card-balance { color: hsl(var(--material-ink)); text-shadow: 0 1px 1px hsl(var(--material-shadow) / .08); }
   .purpose-card-address:hover { background: hsl(var(--material-ink) / .06); }
-  .purpose-card-logo { filter: drop-shadow(0 1px 2px hsl(var(--material-shadow) / .16)); }
+  .purpose-card-logo {
+    --logo-outline: 0 0% 4%;
+    filter: drop-shadow(1px 0 0 hsl(var(--logo-outline))) drop-shadow(-1px 0 0 hsl(var(--logo-outline))) drop-shadow(0 1px 0 hsl(var(--logo-outline))) drop-shadow(0 -1px 0 hsl(var(--logo-outline)));
+  }
   .purpose-card-swatch .purpose-card-watermark { font-size: 4rem; }
   .purpose-card-swatch { box-shadow: inset 0 1px 0 hsl(var(--material-light) / .3); }
   .purpose-card-halo { background: radial-gradient(ellipse at 80% 20%, hsl(var(--material-glow) / .15), transparent 65%); }
