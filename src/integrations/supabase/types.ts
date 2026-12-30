@@ -21,6 +21,7 @@ export type Database = {
           viewed_at: string
           viewer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           post_id: string
@@ -63,6 +64,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body_md?: string
@@ -125,6 +127,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           check_in_token?: string | null
           check_in_token_expires_at?: string | null
@@ -179,6 +182,7 @@ export type Database = {
           voter_id: string
           voter_wallet: string | null
         }
+        ComputedFields: never
         Insert: {
           choice: string
           created_at?: string
@@ -241,6 +245,7 @@ export type Database = {
           vote_opens_at: string
           yes_count: number
         }
+        ComputedFields: never
         Insert: {
           abstain_count?: number
           catalyst_id?: string | null
@@ -327,6 +332,7 @@ export type Database = {
           participant_wallet: string
           purpose_amount: number
         }
+        ComputedFields: never
         Insert: {
           bounty_id?: string | null
           created_at?: string
@@ -370,6 +376,7 @@ export type Database = {
           user_id: string | null
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string | null
           added_by?: string | null
@@ -408,6 +415,7 @@ export type Database = {
           message: string
           post_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -439,6 +447,7 @@ export type Database = {
           id: string
           message: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -470,6 +479,7 @@ export type Database = {
           wallet_address: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           approved_at?: string | null
@@ -524,6 +534,7 @@ export type Database = {
           user_id: string
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           champion_email?: string | null
           champion_name: string
@@ -578,6 +589,7 @@ export type Database = {
           status: string
           tx_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_usdc: number
           block_number?: number | null
@@ -613,6 +625,7 @@ export type Database = {
           vote_contract_address: string | null
           vote_token_address: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           updated_at?: string
@@ -640,6 +653,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           animation_url?: string | null
@@ -679,6 +693,7 @@ export type Database = {
           tx_hash: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contract_address?: string | null
           created_at?: string
@@ -727,6 +742,7 @@ export type Database = {
           status: string
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -768,6 +784,7 @@ export type Database = {
           username: string | null
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -802,6 +819,7 @@ export type Database = {
           id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           closes_at?: string | null
           created_at?: string
@@ -830,6 +848,7 @@ export type Database = {
           sent_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           charge_id?: string | null
           error?: string | null
@@ -865,6 +884,7 @@ export type Database = {
           note: string | null
           tx_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           amount_usdc: number
@@ -895,6 +915,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by?: string | null
           created_at?: string
@@ -949,6 +970,7 @@ export type Database = {
           vendor_user_id: string | null
           vendor_wallet: string
         }
+        ComputedFields: never
         Insert: {
           auth_window_seconds?: number | null
           cancel_tx_hash?: string | null
@@ -1035,6 +1057,7 @@ export type Database = {
           usdc_payout: number
           vendor_wallet: string
         }
+        ComputedFields: never
         Insert: {
           champion_wallet: string
           created_at?: string
@@ -1063,6 +1086,7 @@ export type Database = {
           updated_by: string | null
           vendor_wallet: string
         }
+        ComputedFields: never
         Insert: {
           auth_window_seconds: number
           refund_window_seconds: number
@@ -1095,6 +1119,7 @@ export type Database = {
           w9_url: string | null
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           approved_tx_hash?: string | null
@@ -1136,6 +1161,7 @@ export type Database = {
           voter_id: string
           voter_wallet: string
         }
+        ComputedFields: never
         Insert: {
           choice: string
           created_at?: string
@@ -1170,6 +1196,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           created_at?: string
@@ -1193,6 +1220,7 @@ export type Database = {
           nonce: string
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -1218,6 +1246,7 @@ export type Database = {
           username: string | null
           wallet_address: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -1247,6 +1276,7 @@ export type Database = {
           logo_url: string | null
           wallet_address: string | null
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean | null
           business_name?: string | null
