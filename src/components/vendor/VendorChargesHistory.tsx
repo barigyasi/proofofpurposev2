@@ -57,7 +57,7 @@ export function VendorChargesHistory({ vendorWallet }: { vendorWallet: string })
   const [rows, setRows] = useState<Charge[]>([]);
   const [refundingFor, setRefundingFor] = useState<Charge | null>(null);
   const [reason, setReason] = useState("");
-  const [source, setSource] = useState<"vendor" | "pool">("pool");
+  const [source, setSource] = useState<"vendor" | "pool">("vendor");
   const [busy, setBusy] = useState(false);
   const [openReceipt, setOpenReceipt] = useState<number | null>(null);
   const [emailing, setEmailing] = useState<number | null>(null);
@@ -138,7 +138,7 @@ export function VendorChargesHistory({ vendorWallet }: { vendorWallet: string })
               )}
               {c.status === "settled" && cd !== "window closed" && (
                 <Button size="sm" className="brutal-primary font-display"
-                        onClick={() => { setRefundingFor(c); setReason(""); setSource("pool"); }}>
+                        onClick={() => { setRefundingFor(c); setReason(""); setSource("vendor"); }}>
                   REFUND
                 </Button>
               )}
@@ -183,7 +183,6 @@ export function VendorChargesHistory({ vendorWallet }: { vendorWallet: string })
               <Select value={source} onValueChange={(v) => setSource(v as "vendor" | "pool")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pool">Refund Pool</SelectItem>
                   <SelectItem value="vendor">My wallet (USDC approval required)</SelectItem>
                 </SelectContent>
               </Select>

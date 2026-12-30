@@ -27,7 +27,7 @@ function useImpactStats() {
             contract: purpose,
             method: "function totalSupply() view returns (uint256)",
           }) as Promise<bigint>,
-          supabase.from("donations").select("amount_usdc, donor_wallet", { count: "exact" }).eq("status", "confirmed"),
+          supabase.rpc("public_donation_stats"),
           supabase.rpc("public_role_count", { _role: "champion" }),
           supabase.from("bounties").select("status", { count: "exact" }),
           supabase.from("vendors_public_view" as never).select("id", { count: "exact", head: true }),
@@ -36,9 +36,9 @@ function useImpactStats() {
       const treasuryPurpose = Number(treasuryBalanceWei) / 10 ** PURPOSE_DECIMALS;
       const totalMinted = Number(totalSupplyWei) / 10 ** PURPOSE_DECIMALS;
 
-      const donations = donationsRes.data ?? [];
-      const totalDonatedUsdc = donations.reduce((s, d) => s + Number(d.amount_usdc), 0);
-      const uniqueDonors = new Set(donations.map((d) => d.donor_wallet.toLowerCase())).size;
+      const stats = donationsRes.data?.[0];
+      const totalDonatedUsdc = Number(stats?.total_usdc ?? 0);
+      const uniqueDonors = Number(stats?.donor_count ?? 0);
 
       const bounties = bountiesRes.data ?? [];
       const bountiesCompleted = bounties.filter((b) => b.status === "completed").length;

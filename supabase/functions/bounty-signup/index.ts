@@ -1,6 +1,7 @@
 import { createPublicClient, createWalletClient, http } from "https://esm.sh/viem@2.21.45";
 import { privateKeyToAccount } from "https://esm.sh/viem@2.21.45/accounts";
 import { base } from "https://esm.sh/viem@2.21.45/chains";
+import { getCaller, isPrivileged } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,6 +42,13 @@ Deno.serve(async (req) => {
       !WALLET_RE.test(walletAddress)
     ) {
       return json({ error: "Invalid input" }, 400);
+    }
+
+    // A person may only add their own verified wallet; admins may add anyone.
+    const caller = await getCaller(req);
+    if (!caller) return json({ error: "Unauthorized" }, 401);
+    if (!isPrivileged(caller) && caller.kind === "user" && caller.wallet !== walletAddress.toLowerCase()) {
+      return json({ error: "Forbidden" }, 403);
     }
 
     const pk = Deno.env.get("BOUNTY_ADMIN_PRIVATE_KEY");

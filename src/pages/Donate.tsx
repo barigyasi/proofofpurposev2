@@ -59,26 +59,27 @@ export default function Donate() {
       await waitForReceipt({ client: thirdwebClient, chain: baseChain, transactionHash });
       setHash(transactionHash);
 
-      const { data: donationRow, error: insErr } = await supabase.from("donations").insert({
+      const donationId = crypto.randomUUID();
+      const { error: insErr } = await supabase.from("donations").insert({
+        id: donationId,
         donor_wallet: account.address,
         source: "direct",
         amount_usdc: Number(amount),
         tx_hash: transactionHash,
-        status: "confirmed",
-      }).select().single();
+      });
       if (insErr) {
         toast.error(`On-chain donation succeeded, but recording failed: ${insErr.message}`);
       } else {
         toast.success("Thank you! Donation recorded.");
       }
 
-      if (donationRow && Number(amount) >= 5) {
-        supabase.functions.invoke("mint-monthly-membership", {
-          body: { donation_id: donationRow.id },
-        }).then(({ error }) => {
-          if (!error) toast.success("Monthly membership unlocked ✓");
-        });
-      }
+      // The backend confirms the payment on-chain, then unlocks the membership.
+      const eligible = Number(amount) >= 5;
+      supabase.functions.invoke("mint-monthly-membership", {
+        body: { donation_id: donationId, tx_hash: transactionHash },
+      }).then(({ data, error }) => {
+        if (!error && eligible && !data?.skipped) toast.success("Monthly membership unlocked ✓");
+      });
       setAmount("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");

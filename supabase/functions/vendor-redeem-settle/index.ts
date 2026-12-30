@@ -9,6 +9,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { createPublicClient, createWalletClient, http, decodeEventLog, parseAbi } from "https://esm.sh/viem@2.21.45";
 import { privateKeyToAccount } from "https://esm.sh/viem@2.21.45/accounts";
 import { base } from "https://esm.sh/viem@2.21.45/chains";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { getCaller, isPrivileged } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -48,6 +50,11 @@ async function lookupNames(supabase: any, championWallet: string, vendorWallet: 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
+    // Only the scheduler, the backend, or an admin may run settlement.
+    const isCron = authenticateCronRequest(req) === null;
+    const privileged = isCron ? false : isPrivileged(await getCaller(req));
+    if (!isCron && !privileged) return json({ error: "Unauthorized" }, 401);
+
     if (!VENDOR_REDEMPTION_V2 || !/^0x[a-f0-9]{40}$/.test(VENDOR_REDEMPTION_V2)) {
       return json({ error: "V2 contract not yet configured" }, 503);
     }
@@ -58,6 +65,8 @@ Deno.serve(async (req) => {
 
     let body: { chargeId?: string; force?: boolean } = {};
     try { body = await req.json(); } catch { /* empty body for cron */ }
+    // Skipping the waiting period or targeting one charge is an admin-only action.
+    if (!privileged) body = {};
 
     let query = supabase.from("vendor_charges").select("*").eq("status", "captured");
     if (body.chargeId) query = query.eq("id", body.chargeId);

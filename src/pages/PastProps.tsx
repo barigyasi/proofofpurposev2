@@ -73,40 +73,23 @@ export default function PastProps() {
       const draftIds = drafts.map((d) => d.id);
       if (draftIds.length === 0) return;
 
-      const { data: voteRows } = await supabase
-        .from("bounty_draft_votes")
-        .select("draft_id,voter_wallet,voter_id")
-        .in("draft_id", draftIds);
-      const voters: Record<string, Set<string>> = {};
-      (voteRows ?? []).forEach((v) => {
-        const key = (v.voter_wallet || v.voter_id) as string;
-        if (!voters[v.draft_id]) voters[v.draft_id] = new Set();
-        voters[v.draft_id].add(key);
-      });
-      const counts: Record<string, number> = {};
-      Object.entries(voters).forEach(([k, s]) => { counts[k] = s.size; });
-      setVoterCounts(counts);
+      // Individual votes are private; the voter count comes from each proposal's tallies.
 
       const onChainIds = drafts
         .map((d) => d.on_chain_bounty_id)
         .filter((id): id is number => id != null);
       if (onChainIds.length === 0) return;
 
-      const [{ data: signups }, { data: rewards }] = await Promise.all([
-        supabase.from("bounty_signups").select("on_chain_bounty_id").in("on_chain_bounty_id", onChainIds),
-        supabase.from("bounty_rewards").select("on_chain_bounty_id,purpose_amount").in("on_chain_bounty_id", onChainIds),
-      ]);
+      // Totals only — who signed up and who was rewarded stays private.
+      const { data: outcomes } = await supabase.rpc("public_bounty_outcomes", { _on_chain_ids: onChainIds });
       const sMap: Record<string, number> = {};
-      (signups ?? []).forEach((s) => {
-        const id = String(s.on_chain_bounty_id);
-        sMap[id] = (sMap[id] ?? 0) + 1;
+      const rMap: Record<string, number> = {};
+      (outcomes ?? []).forEach((o) => {
+        const id = String(o.on_chain_bounty_id);
+        sMap[id] = Number(o.signup_count ?? 0);
+        rMap[id] = Number(o.purpose_minted ?? 0);
       });
       setSignupCounts(sMap);
-      const rMap: Record<string, number> = {};
-      (rewards ?? []).forEach((r) => {
-        const id = String(r.on_chain_bounty_id);
-        rMap[id] = (rMap[id] ?? 0) + Number(r.purpose_amount ?? 0);
-      });
       setRewardsMinted(rMap);
     })();
   }, [drafts]);

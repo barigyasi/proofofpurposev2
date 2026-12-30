@@ -12,6 +12,22 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "*",
 };
 
+const DEFAULT_ORIGIN = "https://popmgm.org";
+const PROJECT_ID = "1c168163-5753-4459-a102-346736aaa20e";
+function safeOrigin(raw: string | null): string {
+  if (!raw) return DEFAULT_ORIGIN;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return DEFAULT_ORIGIN;
+    const h = u.hostname.toLowerCase();
+    const ok = h === "popmgm.org" || h === "www.popmgm.org" ||
+      ((h.endsWith(".lovable.app") || h.endsWith(".lovableproject.com")) && h.includes(PROJECT_ID));
+    return ok ? `https://${u.host}` : DEFAULT_ORIGIN;
+  } catch {
+    return DEFAULT_ORIGIN;
+  }
+}
+
 function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
@@ -46,10 +62,10 @@ Deno.serve(async (req) => {
   const isCrawler = CRAWLER_UA.test(ua);
 
   // Build the canonical SPA URL we want humans + crawlers to reference.
-  const origin = req.headers.get("x-forwarded-host")
-    ? `https://${req.headers.get("x-forwarded-host")}`
-    : (url.searchParams.get("origin") || "https://popmgm.org");
-  const spaUrl = idParam ? `${origin}/receipts/${idParam}` : origin;
+  // Only ever send visitors to our own site — never to a caller-supplied host.
+  const origin = safeOrigin(url.searchParams.get("origin"));
+  const safeId = idParam && /^\d{1,20}$/.test(idParam) ? idParam : null;
+  const spaUrl = safeId ? `${origin}/receipts/${safeId}` : origin;
 
   if (!isCrawler) {
     return Response.redirect(spaUrl, 302);

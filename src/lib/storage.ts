@@ -6,7 +6,10 @@ export async function uploadPublicImage(
   prefix = "",
 ): Promise<string> {
   const ext = file.name.split(".").pop() ?? "bin";
-  const path = `${prefix}${prefix ? "/" : ""}${crypto.randomUUID()}.${ext}`;
+  // Files live in the uploader's own folder; storage rules only allow that.
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Enter first to upload files");
+  const path = `${auth.user.id}/${prefix}${prefix ? "/" : ""}${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file, {
     contentType: file.type,
     upsert: false,
@@ -22,7 +25,10 @@ export async function uploadPrivate(
   prefix = "",
 ): Promise<string> {
   const ext = file.name.split(".").pop() ?? "bin";
-  const path = `${prefix}${prefix ? "/" : ""}${crypto.randomUUID()}.${ext}`;
+  // Files live in the uploader's own folder; storage rules only allow that.
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Enter first to upload files");
+  const path = `${auth.user.id}/${prefix}${prefix ? "/" : ""}${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file, {
     contentType: file.type,
     upsert: false,

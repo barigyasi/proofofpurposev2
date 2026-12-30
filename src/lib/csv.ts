@@ -2,7 +2,10 @@
 
 export function toCsv<T extends Record<string, unknown>>(rows: T[], headers: (keyof T & string)[]): string {
   const esc = (v: unknown) => {
-    const s = v == null ? "" : String(v);
+    let s = v == null ? "" : String(v);
+    // Spreadsheet apps run cells that start with = + - @ (or tab / return) as
+    // formulas. Prefix them so submitted text always opens as plain text.
+    if (/^\s*[=+\-@]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const body = rows.map((r) => headers.map((h) => esc(r[h])).join(","));

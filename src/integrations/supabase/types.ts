@@ -1317,6 +1317,25 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_backend: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_member: { Args: { _user_id: string }; Returns: boolean }
+      is_my_wallet: { Args: { _wallet: string }; Returns: boolean }
+      is_privileged: { Args: Record<PropertyKey, never>; Returns: boolean }
+      public_bounty_outcomes: {
+        Args: { _on_chain_ids: number[] }
+        Returns: {
+          on_chain_bounty_id: number
+          purpose_minted: number
+          signup_count: number
+        }[]
+      }
+      public_donation_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          donor_count: number
+          total_usdc: number
+        }[]
+      }
       public_role_count: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number

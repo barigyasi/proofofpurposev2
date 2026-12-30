@@ -9,6 +9,7 @@ import { base } from "https://esm.sh/viem@2.21.45/chains";
 import { initWasm, Resvg } from "https://esm.sh/@resvg/resvg-wasm@2.6.2";
 import { PDFDocument } from "https://esm.sh/pdf-lib@1.17.1";
 import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
+import { getCaller, isPrivileged } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -225,6 +226,9 @@ Deno.serve(async (req) => {
     if (!RESEND_API_KEY) return json({ error: "RESEND_API_KEY missing" }, 500);
     if (!/^0x[a-f0-9]{40}$/.test(RECEIPT_NFT)) return json({ error: "RECEIPT_NFT_ADDRESS missing" }, 503);
 
+    const caller = await getCaller(req);
+    if (!caller) return json({ error: "Unauthorized" }, 401);
+
     const body = await req.json().catch(() => ({})) as {
       tokenId?: number | string;
       chargeId?: string;
@@ -244,6 +248,16 @@ Deno.serve(async (req) => {
       charge = data;
     }
     if (!charge) return json({ error: "charge not found" }, 404);
+
+    // Admins and the backend may email anyone on the charge. Everyone else may
+    // only (re)send the receipt to themselves, and only for their own charge.
+    let allowedKinds: ("champion" | "vendor")[] = ["champion", "vendor"];
+    if (!isPrivileged(caller) && caller.kind === "user") {
+      allowedKinds = [];
+      if (caller.wallet && caller.wallet === String(charge.champion_wallet).toLowerCase()) allowedKinds.push("champion");
+      if (caller.wallet && caller.wallet === String(charge.vendor_wallet).toLowerCase()) allowedKinds.push("vendor");
+      if (allowedKinds.length === 0) return json({ error: "Forbidden" }, 403);
+    }
     if (!charge.receipt_token_id) return json({ error: "receipt not minted yet" }, 400);
 
     const tokenId = BigInt(charge.receipt_token_id);
@@ -275,7 +289,9 @@ Deno.serve(async (req) => {
     const pngB64 = encodeBase64(png);
     const pdfB64 = encodeBase64(pdf);
 
-    const recipients = body.recipients ?? ["champion", "vendor"];
+    const requested = Array.isArray(body.recipients) ? body.recipients : allowedKinds;
+    const recipients = requested.filter((k) => allowedKinds.includes(k));
+    if (recipients.length === 0) return json({ error: "Forbidden" }, 403);
     const receiptUrl = `${APP_BASE_URL}/receipt/${tokenId.toString()}`;
     const usdc = Number(charge.usdc_payout ?? 0);
     const settledAt = charge.settled_at ? new Date(charge.settled_at) : new Date(Number(rec[5]) * 1000);

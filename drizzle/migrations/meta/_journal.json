@@ -15,6 +15,20 @@
       "when": 1798646025504,
       "tag": "0001_proposals_insert_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798647935390,
+      "tag": "0002_security_hardening_access_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798647977096,
+      "tag": "0003_scope_admin_rules_to_signed_in",
+      "breakpoints": true
     }
   ]
 }

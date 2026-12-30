@@ -31,6 +31,20 @@ interface Payload {
   ctaLabel?: string;
 }
 
+// Links in alert emails may only point at our own site.
+function safeCtaUrl(raw?: string): string | undefined {
+  if (typeof raw !== "string" || !raw) return undefined;
+  try {
+    const u = new URL(raw, APP_BASE_URL);
+    const base = new URL(APP_BASE_URL);
+    const allowed = new Set([base.host, "popmgm.org", "www.popmgm.org"]);
+    if (u.protocol !== "https:" || !allowed.has(u.host)) return undefined;
+    return u.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 function shortAddr(a?: string) {
   if (!a || typeof a !== "string") return "—";
   return a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
@@ -130,7 +144,7 @@ function buildEmail(p: Payload): { subject: string; html: string; text: string }
       heading: p.heading ?? "Notification",
       intro: p.intro ?? "An event occurred in the system.",
       rowsHtml: Object.entries(r).map(([k, v]) => brutalRow(k, escapeHtml(String(v ?? "—")))).join(""),
-      ctaUrl: p.ctaUrl,
+      ctaUrl: safeCtaUrl(p.ctaUrl),
       ctaLabel: p.ctaLabel,
     }),
     text: JSON.stringify(r, null, 2),

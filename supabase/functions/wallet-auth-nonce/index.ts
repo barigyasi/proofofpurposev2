@@ -36,9 +36,11 @@ Deno.serve(async (req) => {
     const nonce = randomHex(32);
     const expires = new Date(Date.now() + 5 * 60 * 1000);
 
+    // Each request adds its own challenge; it never replaces someone else's.
+    await supabase.from("wallet_auth_nonces").delete().lt("expires_at", new Date().toISOString());
     const { error } = await supabase
       .from("wallet_auth_nonces")
-      .upsert({
+      .insert({
         wallet_address: wallet,
         nonce,
         expires_at: expires.toISOString(),

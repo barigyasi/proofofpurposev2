@@ -8,6 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { createPublicClient, createWalletClient, http, keccak256, toHex } from "https://esm.sh/viem@2.21.45";
 import { privateKeyToAccount } from "https://esm.sh/viem@2.21.45/accounts";
 import { base } from "https://esm.sh/viem@2.21.45/chains";
+import { getCaller, isPrivileged } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,7 +51,15 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: charge, error: loadErr } = await supabase
       .from("vendor_charges").select("*").eq("id", chargeId).single();
+    const caller = await getCaller(req);
+    if (!caller) return json({ error: "Unauthorized" }, 401);
     if (loadErr || !charge) return json({ error: "Charge not found" }, 404);
+    if (!isPrivileged(caller) && caller.kind === "user") {
+      const mine = !!caller.wallet && (
+        caller.wallet === String(charge.champion_wallet).toLowerCase() ||
+        caller.wallet === String(charge.vendor_wallet).toLowerCase());
+      if (!mine) return json({ error: "Charge not found" }, 404);
+    }
     if (charge.status !== "confirmed") return json({ error: `Bad status: ${charge.status}` }, 400);
     if (!charge.champion_signature) return json({ error: "Missing champion signature" }, 400);
     if (new Date(charge.expires_at).getTime() < Date.now()) {

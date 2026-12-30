@@ -54,10 +54,14 @@ Deno.serve(async (req) => {
     );
 
     // Look up + delete nonce
+    // The nonce is looked up by its own value, so a challenge requested by
+    // someone else for this wallet cannot invalidate this one.
+    const nonceInMessage = /Nonce: ([0-9a-f]{64})/.exec(message)?.[1] ?? "";
     const { data: nonceRow, error: nonceErr } = await admin
       .from("wallet_auth_nonces")
       .select("*")
       .eq("wallet_address", wallet)
+      .eq("nonce", nonceInMessage)
       .maybeSingle();
     if (nonceErr) throw nonceErr;
     if (!nonceRow || new Date(nonceRow.expires_at) < new Date()) {
@@ -86,7 +90,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    await admin.from("wallet_auth_nonces").delete().eq("wallet_address", wallet);
+    await admin.from("wallet_auth_nonces").delete().eq("nonce", nonceRow.nonce);
 
     const email = `${wallet}@wallet.local`;
     const password = await derivePassword(wallet);
@@ -132,7 +136,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")!}`,
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!}`,
         },
         body: JSON.stringify({ walletAddress: wallet, userId }),
       });

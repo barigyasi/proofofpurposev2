@@ -62,7 +62,7 @@ ${o.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0
         </table>
       </td></tr>` : ""}
       ${o.ctaLabel && o.ctaUrl ? `<tr><td align="center" style="padding:24px 28px 8px 28px;">
-        <a href="${o.ctaUrl}" style="display:inline-block;background:#ffff00;color:#0a0a0a;font-family:'Archivo Black',Impact,'Arial Black',sans-serif;font-weight:900;text-decoration:none;padding:16px 28px;font-size:15px;letter-spacing:0.02em;text-transform:uppercase;border:2px solid #fafafa;">${escapeHtml(o.ctaLabel)} →</a>
+        <a href="${escapeHtml(o.ctaUrl)}" style="display:inline-block;background:#ffff00;color:#0a0a0a;font-family:'Archivo Black',Impact,'Arial Black',sans-serif;font-weight:900;text-decoration:none;padding:16px 28px;font-size:15px;letter-spacing:0.02em;text-transform:uppercase;border:2px solid #fafafa;">${escapeHtml(o.ctaLabel)} →</a>
       </td></tr>` : ""}
       <tr><td style="padding:24px 28px 24px 28px;">
         <p style="margin:0;font-family:'JetBrains Mono','Courier New',monospace;font-size:11px;line-height:1.6;color:#888888;text-transform:uppercase;letter-spacing:0.06em;">

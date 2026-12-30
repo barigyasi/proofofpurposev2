@@ -60,6 +60,10 @@ Deno.serve(async (req) => {
     const isAdmin = !!roleRow;
     const isVendor = wallet === charge.vendor_wallet.toLowerCase();
     if (!isAdmin && !isVendor) return json({ error: "Forbidden" }, 403);
+    // The shared refund pool is community money: only an admin may draw on it.
+    if (source === "pool" && !isAdmin) {
+      return json({ error: "Only an admin can refund from the shared pool" }, 403);
+    }
 
     const refundWindow = charge.refund_window_seconds ?? 7 * 24 * 3600;
     const settledMs = new Date(charge.settled_at ?? charge.captured_at).getTime();

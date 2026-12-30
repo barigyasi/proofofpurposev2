@@ -1,5 +1,6 @@
 // One-off test sender — brutalist branding check.
-import { brutalShell, brutalRow } from "../_shared/brutalEmail.ts";
+import { brutalShell, brutalRow, escapeHtml } from "../_shared/brutalEmail.ts";
+import { getCaller, isPrivileged } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,8 +13,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     if (!RESEND_API_KEY) return new Response(JSON.stringify({ error: "RESEND_API_KEY missing" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const caller = await getCaller(req);
+    if (!isPrivileged(caller)) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const body = await req.json().catch(() => ({})) as { to?: string };
     const to = body.to ?? "barigyasi@gmail.com";
+    if (typeof to !== "string" || to.length > 320 || !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(to)) {
+      return new Response(JSON.stringify({ error: "Invalid email address" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const html = brutalShell({
       title: "Proof of Purpose — branding test",
@@ -23,7 +29,7 @@ Deno.serve(async (req) => {
       intro: "If this email matches the brutalist look of the app — acid yellow on near-black, Archivo Black display, sharp borders — then the branding is wired correctly.",
       rowsHtml: [
         brutalRow("From", "receipts@popmgm.org"),
-        brutalRow("To", to),
+        brutalRow("To", escapeHtml(to)),
         brutalRow("Sent", new Date().toUTCString()),
       ].join(""),
       ctaUrl: "https://popmgm.org",

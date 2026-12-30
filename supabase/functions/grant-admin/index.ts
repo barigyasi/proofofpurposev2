@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { createPublicClient, http } from "https://esm.sh/viem@2.21.45";
 import { mainnet } from "https://esm.sh/viem@2.21.45/chains";
 import { normalize } from "https://esm.sh/viem@2.21.45/ens";
+import { getCaller } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,14 @@ async function getAllowlist(): Promise<string[]> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
+    // Only the verified sign-in step (backend) may call this — never a browser.
+    const caller = await getCaller(req);
+    if (!caller || caller.kind !== "service") {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const { walletAddress, userId } = await req.json();
     if (
       typeof walletAddress !== "string" ||
