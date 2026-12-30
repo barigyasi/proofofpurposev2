@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS proposals_insert_auth ON public.proposals;

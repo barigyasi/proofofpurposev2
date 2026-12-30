@@ -8,6 +8,13 @@
       "when": 1798645964435,
       "tag": "0000_bulletin_comments_members_only_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798646025504,
+      "tag": "0001_proposals_insert_admin_only",
+      "breakpoints": true
     }
   ]
 }
