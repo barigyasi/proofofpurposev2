@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useActiveAccount } from "thirdweb/react";
-import { Eye, EyeOff, Copy, QrCode, Check, Sparkles } from "lucide-react";
+import { Eye, EyeOff, Copy, QrCode, Check, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -24,65 +24,22 @@ interface Props {
 type Variant = "obsidian" | "aurora" | "signal";
 
 const VARIANTS: { id: Variant; label: string; strap: string }[] = [
-  { id: "obsidian", label: "OBSIDIAN", strap: "Stealth metal" },
-  { id: "aurora", label: "AURORA", strap: "Night light" },
-  { id: "signal", label: "SIGNAL", strap: "High contrast" },
+  { id: "obsidian", label: "OBSIDIAN", strap: "Brushed carbon" },
+  { id: "aurora", label: "AURORA", strap: "Prismatic glass" },
+  { id: "signal", label: "SIGNAL", strap: "Acid edition" },
 ];
 
 function variantStyles(variant: Variant) {
-  switch (variant) {
-    case "obsidian":
-      return {
-        // LIGHT: soft pearl/graphite card with ink type. DARK: original near-black obsidian.
-        shell:
-          "border-black/10 text-[hsl(0_0%_8%)] bg-[radial-gradient(circle_at_top_left,hsl(60_100%_50%/0.22),transparent_34%),radial-gradient(circle_at_bottom_right,hsl(0_0%_0%/0.08),transparent_38%),linear-gradient(145deg,hsl(0_0%_98%),hsl(0_0%_92%)_52%,hsl(0_0%_86%))] " +
-          "dark:border-white/10 dark:text-foreground dark:bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.16),transparent_34%),radial-gradient(circle_at_bottom_right,hsl(var(--foreground)/0.08),transparent_38%),linear-gradient(145deg,hsl(0_0%_6%),hsl(0_0%_9%)_52%,hsl(0_0%_4%))]",
-        accent: "text-[hsl(0_0%_8%)] dark:text-primary",
-        sub: "text-black/55 dark:text-foreground/60",
-        line: "border-black/10 dark:border-white/10",
-        pill: "bg-black/5 text-black/65 border-black/10 dark:bg-white/6 dark:text-foreground/72 dark:border-white/10",
-        innerPanel: "bg-white/35 sm:bg-white/55 dark:bg-black/5 dark:sm:bg-black/10",
-        qrFrame: "border-black/10 bg-white dark:border-white/10 dark:bg-white/95",
-        halo:
-          "bg-[radial-gradient(circle_at_18%_20%,hsl(60_100%_50%/0.22),transparent_0_36%),radial-gradient(circle_at_82%_78%,hsl(0_0%_0%/0.06),transparent_0_36%)] " +
-          "dark:bg-[radial-gradient(circle_at_18%_20%,hsl(var(--primary)/0.18),transparent_0_36%),radial-gradient(circle_at_82%_78%,hsl(var(--foreground)/0.08),transparent_0_36%)]",
-        innerBorder: "border-black/5 dark:border-white/10",
-      };
-    case "aurora":
-      return {
-        // LIGHT: pastel lavender→sky aurora. DARK: deep indigo/violet w/ neon halos.
-        shell:
-          "border-black/10 text-[hsl(244_40%_18%)] bg-[radial-gradient(circle_at_15%_15%,hsl(286_82%_72%/0.55),transparent_36%),radial-gradient(circle_at_86%_78%,hsl(188_92%_72%/0.5),transparent_38%),linear-gradient(150deg,hsl(250_100%_97%),hsl(220_100%_96%)_50%,hsl(290_100%_96%))] " +
-          "dark:border-white/10 dark:text-foreground dark:bg-[radial-gradient(circle_at_15%_15%,hsl(286_72%_52%/0.34),transparent_32%),radial-gradient(circle_at_86%_78%,hsl(188_92%_50%/0.26),transparent_34%),linear-gradient(150deg,hsl(244_34%_10%),hsl(223_40%_11%)_50%,hsl(0_0%_5%))]",
-        accent: "text-[hsl(286_72%_42%)] dark:text-primary",
-        sub: "text-[hsl(244_30%_30%)]/70 dark:text-foreground/68",
-        line: "border-black/10 dark:border-white/10",
-        pill: "bg-white/60 text-[hsl(244_30%_25%)] border-black/10 dark:bg-white/8 dark:text-foreground/80 dark:border-white/10",
-        innerPanel: "bg-white/35 sm:bg-white/55 dark:bg-black/5 dark:sm:bg-black/10",
-        qrFrame: "border-black/10 bg-white dark:border-white/10 dark:bg-white/95",
-        halo:
-          "bg-[radial-gradient(circle_at_12%_18%,hsl(286_82%_72%/0.4),transparent_0_36%),radial-gradient(circle_at_88%_82%,hsl(188_92%_70%/0.32),transparent_0_38%)] " +
-          "dark:bg-[radial-gradient(circle_at_12%_18%,hsl(286_72%_52%/0.28),transparent_0_34%),radial-gradient(circle_at_88%_82%,hsl(188_92%_50%/0.2),transparent_0_36%)]",
-        innerBorder: "border-black/5 dark:border-white/10",
-      };
-    case "signal":
-      return {
-        // SIGNAL is intentionally hi-vis in both modes; light variant slightly softer.
-        shell:
-          "border-black/70 text-[hsl(0_0%_6%)] bg-[radial-gradient(circle_at_top_left,hsl(0_0%_0%/0.06),transparent_32%),linear-gradient(150deg,hsl(60_100%_60%),hsl(55_100%_55%)_58%,hsl(49_100%_50%))] " +
-          "dark:border-primary/60 dark:text-background dark:bg-[radial-gradient(circle_at_top_left,hsl(var(--foreground)/0.07),transparent_32%),linear-gradient(150deg,hsl(60_100%_50%),hsl(55_100%_47%)_58%,hsl(49_100%_43%))]",
-        accent: "text-[hsl(0_0%_6%)] dark:text-background",
-        sub: "text-black/70 dark:text-background/72",
-        line: "border-black/25 dark:border-background/20",
-        pill: "bg-black/10 text-black/75 border-black/20 dark:bg-background/10 dark:text-background/78 dark:border-background/15",
-        innerPanel: "bg-black/[0.03] sm:bg-black/5 dark:bg-black/5 dark:sm:bg-black/10",
-        qrFrame: "border-black/20 bg-white dark:border-background/15 dark:bg-white",
-        halo:
-          "bg-[radial-gradient(circle_at_16%_20%,hsl(0_0%_0%/0.08),transparent_0_34%),radial-gradient(circle_at_84%_78%,hsl(0_0%_100%/0.4),transparent_0_36%)] " +
-          "dark:bg-[radial-gradient(circle_at_16%_20%,hsl(var(--foreground)/0.08),transparent_0_34%),radial-gradient(circle_at_84%_78%,hsl(var(--background)/0.18),transparent_0_36%)]",
-        innerBorder: "border-black/10 dark:border-white/10",
-      };
-  }
+  return {
+    shell: {
+      obsidian: "purpose-material purpose-material--obsidian",
+      aurora: "purpose-material purpose-material--aurora",
+      signal: "purpose-material purpose-material--signal",
+    }[variant],
+    sub: "purpose-card-muted",
+    halo: "purpose-card-halo",
+    qrFrame: "purpose-qr-frame",
+  };
 }
 
 function formatAddress(address: string, showFull: boolean) {
@@ -105,7 +62,6 @@ export function PurposeCard({ address, onShowQR }: Props) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, glareX: 50, glareY: 50 });
 
   const activeVariant = variantStyles(variant);
-  const last4 = address ? address.slice(-4).toUpperCase() : "----";
 
   useEffect(() => {
     (async () => {
@@ -190,137 +146,117 @@ export function PurposeCard({ address, onShowQR }: Props) {
 
   return (
     <>
-      <div className="space-y-4">
-        <div className="relative mx-auto w-full max-w-md" style={{ perspective: "1400px" }}>
+      <div className="mx-auto w-full max-w-md space-y-5">
+        <div className="purpose-card-stage" style={{ perspective: "1400px" }}>
           <div
             ref={cardRef}
             onPointerMove={onPointerMove}
             onPointerLeave={onPointerLeave}
-            className="relative aspect-[1.586/1] w-full transition-transform duration-300 ease-out"
+            className="purpose-card-tilt relative aspect-[1.586/1] w-full transition-transform duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none"
             style={{
               transformStyle: "preserve-3d",
               transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
             }}
           >
             <div
-              className={`absolute inset-0 overflow-hidden rounded-[22px] sm:rounded-[28px] border p-4 sm:p-6 shadow-[0_24px_60px_-28px_hsl(0_0%_0%/0.85)] sm:shadow-[0_32px_80px_-32px_hsl(0_0%_0%/0.9)] ${activeVariant.shell}`}
+              data-testid="purpose-card"
+              className={`purpose-card-face absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[28px] ${activeVariant.shell}`}
+              style={{ "--glare-x": `${tilt.glareX}%`, "--glare-y": `${tilt.glareY}%` } as React.CSSProperties}
             >
-              <div className={`pointer-events-none absolute inset-0 blur-3xl opacity-100 sm:blur-2xl sm:opacity-90 ${activeVariant.halo}`} />
-              <div
-                className="pointer-events-none absolute inset-0 opacity-80 mix-blend-screen"
-                style={{
-                  background: `radial-gradient(300px circle at ${tilt.glareX}% ${tilt.glareY}%, hsl(0 0% 100% / 0.22), transparent 60%)`,
-                }}
-              />
-              <div className={`pointer-events-none absolute inset-[1px] rounded-[21px] sm:rounded-[27px] border ${activeVariant.innerBorder}`} />
-
-              <div className="relative flex h-full flex-col justify-between gap-3 sm:gap-0">
-                <div className="flex items-start justify-between gap-3 sm:gap-4">
-                  <div className="min-w-0 space-y-1.5 sm:space-y-2">
-                    <div className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.pill}`}>
-                      <Sparkles className="h-3 w-3" />
-                      PURPOSE
-                    </div>
-                    <div>
-                      <p className={`font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.sub}`}>
-                        spend balance
-                      </p>
-                      {isLoading ? (
-                        <Skeleton className="mt-1.5 sm:mt-2 h-9 sm:h-11 w-32 sm:w-40 bg-white/10" />
-                      ) : (
-                        <p className={`mt-1.5 sm:mt-2 font-display text-[32px] sm:text-[42px] leading-none ${activeVariant.accent}`}>
-                          {formatPurpose(balance)}
-                          <span className="ml-1.5 sm:ml-2 text-sm sm:text-base">$P</span>
-                        </p>
-                      )}
-                    </div>
+              <div className="purpose-card-art" aria-hidden="true">
+                <div className="purpose-card-orbit purpose-card-orbit--one" />
+                <div className="purpose-card-orbit purpose-card-orbit--two" />
+                <div className="purpose-card-orbit purpose-card-orbit--three" />
+                <span className="purpose-card-watermark">P</span>
+              </div>
+              <div className="purpose-card-sheen" aria-hidden="true" />
+              <div className="relative flex h-full flex-col justify-between p-5 sm:p-7">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <img src={popLogo} alt="POP" className="purpose-card-logo h-8 w-8 object-contain sm:h-9 sm:w-9" />
+                    <span className="font-display text-base tracking-tight sm:text-lg">PURPOSE</span>
                   </div>
-
-                  <div className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border p-1.5 sm:p-2 backdrop-blur-xl sm:backdrop-blur-md ${activeVariant.innerBorder} ${activeVariant.innerPanel}`}>
-                    <img src={popLogo} alt="POP" className="h-full w-full object-contain" />
-                  </div>
+                  <span className="purpose-card-muted font-mono text-[9px] uppercase tracking-[0.18em] sm:text-[10px]">{variant}</span>
                 </div>
-
-                <div className="space-y-2.5 sm:space-y-4">
-                  <div className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 backdrop-blur-xl sm:backdrop-blur-md ${activeVariant.line} ${activeVariant.innerPanel}`}>
-                    <div className="flex items-center justify-between gap-2 sm:gap-3">
-                      <div className="min-w-0">
-                        <p className={`font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.sub}`}>
-                          cardholder
-                        </p>
-                        <p className="mt-1 sm:mt-2 truncate font-display text-sm sm:text-lg leading-none">
-                          {cardholder}
-                        </p>
-                      </div>
-                      <div className="min-w-0 text-right">
-                        <p className={`font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.sub}`}>
-                          wallet
-                        </p>
-                        <button
-                          onClick={() => setShowFull((s) => !s)}
-                          className="mt-1 sm:mt-2 inline-flex max-w-full items-center gap-1 sm:gap-1.5 font-mono text-[10px] sm:text-[11px] tracking-[0.1em] sm:tracking-[0.14em]"
-                          title={showFull ? "Hide address" : "Show address"}
-                        >
-                          <span className="truncate">{formatAddress(address, showFull)}</span>
-                          {showFull ? <EyeOff className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" /> : <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />}
-                        </button>
-                      </div>
-                    </div>
+                <div className="min-w-0">
+                  <p className="purpose-card-muted mb-2 font-mono text-[9px] uppercase tracking-[0.22em] sm:text-[10px]">Available to spend</p>
+                  {isLoading ? (
+                    <Skeleton className="h-10 w-36 bg-current/10 sm:h-14" />
+                  ) : (
+                    <p className="purpose-card-balance flex items-baseline gap-2 font-display text-[clamp(1.8rem,8vw,3.4rem)] leading-none tracking-[-0.06em]">
+                      <span className="min-w-0 truncate">{formatPurpose(balance)}</span>
+                      <span className="shrink-0 font-mono text-xs tracking-normal sm:text-sm">$P</span>
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="mb-1.5 truncate font-display text-xs tracking-wide sm:text-sm">{cardholder}</p>
+                    <p className="purpose-card-muted font-mono text-[8px] uppercase tracking-[0.16em] sm:text-[9px]">Proof of Purpose · Base</p>
                   </div>
-
-                  <div className="flex items-end justify-between gap-2 sm:gap-3">
-                    <div>
-                      <p className={`font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.sub}`}>
-                        network
-                      </p>
-                      <p className="mt-1 sm:mt-2 font-display text-xs sm:text-base leading-none">POP • BASE</p>
-                    </div>
-                    <div className="text-right">
-                      <p className={`font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.22em] sm:tracking-[0.24em] ${activeVariant.sub}`}>
-                        ending
-                      </p>
-                      <p className="mt-1 sm:mt-2 font-display text-xs sm:text-base leading-none">••{last4}</p>
-                    </div>
-                  </div>
+                  <button
+                    onClick={() => setShowFull((s) => !s)}
+                    aria-label={showFull ? "Hide address" : "Show address"}
+                    aria-expanded={showFull}
+                    className="purpose-card-address flex shrink-0 items-center gap-2 rounded-md px-1 py-2 font-mono text-xs tracking-[0.12em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm"
+                  >
+                    <span>•••• {address ? address.slice(-4).toUpperCase() : "----"}</span>
+                    {showFull ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mx-auto flex max-w-md items-center justify-between gap-2">
+        {showFull && (
+          <div className="rounded-xl border border-border/20 bg-card px-4 py-3">
+            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Your address</p>
+            <p className="break-all font-mono text-xs text-foreground">{formatAddress(address, true)}</p>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2.5">
           <button
             onClick={openRedeemQR}
             disabled={!account || signing}
-            className="brutal-primary brutal-hover flex flex-1 items-center justify-center gap-2 px-4 py-3 font-display text-sm disabled:opacity-60"
+            className="flex min-h-12 flex-1 items-center justify-between rounded-xl bg-primary px-5 py-3 font-display text-sm text-primary-foreground transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-60"
           >
-            <QrCode className="h-4 w-4" />
-            {signing ? "GENERATING…" : "REDEEM QR"}
+            <span className="flex items-center gap-2"><QrCode className="h-4 w-4" />{signing ? "GENERATING…" : "REDEEM QR"}</span>
+            <ArrowUpRight className="h-4 w-4" />
           </button>
           <button
             onClick={copyAddress}
-            className="brutal brutal-hover flex items-center justify-center gap-2 px-4 py-3 font-display text-sm"
-            title="Copy full address"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/20 bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            aria-label="Copy full address"
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           </button>
         </div>
 
-        <div className="mx-auto grid max-w-md grid-cols-3 gap-2 pt-1">
-          {VARIANTS.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setVariant(item.id)}
-              className={`rounded-2xl border px-3 py-2 text-left transition-colors ${
-                variant === item.id
-                  ? "border-primary bg-primary/12 text-foreground"
-                  : "border-border bg-card text-muted-foreground hover:border-foreground/40"
-              }`}
-            >
-              <p className="font-display text-xs leading-none">{item.label}</p>
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em]">{item.strap}</p>
-            </button>
-          ))}
+        <div className="space-y-3">
+          <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Make it yours</p>
+          <div className="grid grid-cols-3 gap-3" role="group" aria-label="Card designs">
+            {VARIANTS.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setVariant(item.id)}
+                aria-label={`Choose ${item.label}`}
+                aria-pressed={variant === item.id}
+                className="group min-w-0 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              >
+                <div className={`purpose-card-swatch ${variantStyles(item.id).shell} relative aspect-[1.586/1] overflow-hidden rounded-[10px] transition-transform group-hover:-translate-y-1 ${variant === item.id ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""}`}>
+                  <div className="purpose-card-art" aria-hidden="true"><div className="purpose-card-orbit purpose-card-orbit--one" /><span className="purpose-card-watermark">P</span></div>
+                  <div className="relative flex h-full flex-col justify-between p-2.5">
+                    <span className="font-display text-[8px] tracking-tight">PURPOSE</span>
+                    <div className="flex justify-between"><span className="font-mono text-[8px]">••••</span>{variant === item.id && <Check className="h-3 w-3" />}</div>
+                  </div>
+                </div>
+                <p className="mt-3 font-display text-[10px] text-foreground sm:text-xs">{item.label}</p>
+                <p className="mt-1 text-[9px] text-muted-foreground sm:text-[10px]">{item.strap}</p>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

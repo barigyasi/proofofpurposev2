@@ -222,3 +222,117 @@
     @apply h-px flex-1 bg-foreground;
   }
 }
+
+@layer components {
+  /* Card materials are self-contained so every finish works in either app mode. */
+  .purpose-material {
+    --material-ink: 0 0% 12%;
+    --material-base: 0 0% 91%;
+    --material-depth: 0 0% 76%;
+    --material-light: 0 0% 100%;
+    --material-accent: 60 100% 50%;
+    --material-glow: 60 100% 50%;
+    --material-shadow: 0 0% 0%;
+    color: hsl(var(--material-ink));
+    background: radial-gradient(ellipse at 80% 10%, hsl(var(--material-light) / .4), transparent 65%),
+      linear-gradient(125deg, hsl(var(--material-base)), hsl(var(--material-depth)));
+    border: 1px solid hsl(var(--material-ink) / .18);
+  }
+  .dark .purpose-material--obsidian {
+    --material-ink: 0 0% 96%;
+    --material-base: 0 0% 14%;
+    --material-depth: 0 0% 3%;
+    --material-light: 0 0% 38%;
+  }
+  .purpose-material--aurora {
+    --material-ink: 252 42% 17%;
+    --material-base: 255 72% 90%;
+    --material-depth: 190 70% 86%;
+    --material-light: 310 90% 86%;
+    --material-accent: 280 65% 42%;
+    --material-glow: 280 85% 66%;
+    background: radial-gradient(ellipse at 0% 100%, hsl(var(--material-light) / .9), transparent 65%),
+      radial-gradient(ellipse at 100% 0%, hsl(var(--material-depth)), transparent 70%),
+      linear-gradient(130deg, hsl(var(--material-base)), hsl(var(--material-light) / .7));
+  }
+  .dark .purpose-material--aurora {
+    --material-ink: 250 40% 96%;
+    --material-base: 250 35% 13%;
+    --material-depth: 190 65% 27%;
+    --material-light: 285 68% 38%;
+    --material-accent: 190 80% 78%;
+    background: radial-gradient(ellipse at 0% 100%, hsl(var(--material-light) / .65), transparent 70%),
+      radial-gradient(ellipse at 100% 0%, hsl(var(--material-depth) / .8), transparent 65%),
+      linear-gradient(130deg, hsl(var(--material-base)), hsl(var(--material-base)));
+  }
+  .purpose-material--signal {
+    --material-ink: 0 0% 8%;
+    --material-base: 60 100% 60%;
+    --material-depth: 60 100% 44%;
+    --material-light: 60 100% 88%;
+    --material-accent: 0 0% 8%;
+    --material-glow: 60 100% 50%;
+  }
+  .dark .purpose-material--signal {
+    --material-base: 60 100% 52%;
+    --material-depth: 56 100% 44%;
+  }
+  .purpose-card-stage { padding: 4px 0; }
+  .purpose-card-face {
+    box-shadow: 0 22px 48px -22px hsl(var(--material-shadow) / .65),
+      inset 0 1px 0 hsl(var(--material-light) / .4), inset 0 -1px 0 hsl(var(--material-ink) / .15);
+  }
+  .purpose-card-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, hsl(var(--material-ink) / .022) 0px, hsl(var(--material-ink) / .022) 1px, transparent 1px, transparent 3px);
+  }
+  .purpose-card-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .purpose-card-orbit {
+    position: absolute;
+    width: 78%; height: 140%; right: -22%; top: -20%;
+    border-radius: 50%; border: 1px solid hsl(var(--material-ink) / .12);
+    transform: rotate(-30deg);
+    box-shadow: 0 0 0 15px hsl(var(--material-ink) / .018), 0 0 0 30px hsl(var(--material-ink) / .025);
+  }
+  .purpose-card-orbit--two { right: -13%; top: -25%; border-color: hsl(var(--material-accent) / .24); }
+  .purpose-card-orbit--three { right: -4%; top: -30%; border-color: hsl(var(--material-ink) / .06); }
+  .purpose-card-watermark {
+    position: absolute; right: 5%; top: 22%; font-family: "Archivo Black", sans-serif;
+    font-size: 11rem; line-height: 1; color: transparent;
+    -webkit-text-stroke: 1px hsl(var(--material-ink) / .08); transform: rotate(-12deg);
+  }
+  .purpose-material--signal .purpose-card-art {
+    background-image: radial-gradient(hsl(var(--material-ink) / .13) .7px, transparent .7px);
+    background-size: 5px 5px;
+    mask-image: linear-gradient(90deg, transparent 25%, currentColor);
+  }
+  .purpose-card-sheen {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at var(--glare-x, 50%) var(--glare-y, 50%), hsl(var(--material-light) / .22), transparent 60%);
+  }
+  .purpose-material--aurora .purpose-card-sheen {
+    background: radial-gradient(ellipse at var(--glare-x, 50%) var(--glare-y, 50%), hsl(var(--material-accent) / .18), transparent 55%),
+      linear-gradient(120deg, transparent 30%, hsl(var(--material-light) / .16) 45%, transparent 60%);
+  }
+  .purpose-card-muted { color: hsl(var(--material-ink) / .68); }
+  .purpose-card-balance { color: hsl(var(--material-ink)); text-shadow: 0 1px 1px hsl(var(--material-shadow) / .08); }
+  .purpose-card-address:hover { background: hsl(var(--material-ink) / .06); }
+  .purpose-card-logo { filter: drop-shadow(0 1px 2px hsl(var(--material-shadow) / .16)); }
+  .purpose-card-swatch .purpose-card-watermark { font-size: 4rem; }
+  .purpose-card-swatch { box-shadow: inset 0 1px 0 hsl(var(--material-light) / .3); }
+  .purpose-card-halo { background: radial-gradient(ellipse at 80% 20%, hsl(var(--material-glow) / .15), transparent 65%); }
+  .purpose-qr-frame {
+    --qr-paper: 0 0% 100%; --qr-ink: 0 0% 0%;
+    background: hsl(var(--qr-paper)); color: hsl(var(--qr-ink)); border-color: hsl(var(--foreground) / .15);
+  }
+  @media (max-width: 639px) {
+    .purpose-card-face { box-shadow: 0 18px 38px -20px hsl(var(--material-shadow) / .65), 0 0 28px -18px hsl(var(--material-glow) / .5), inset 0 1px 0 hsl(var(--material-light) / .4); }
+    .purpose-card-face::after { opacity: .65; }
+    .purpose-card-sheen { opacity: .85; }
+    .purpose-card-watermark { font-size: 9rem; }
+  }
+}
