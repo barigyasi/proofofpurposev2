@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useActiveAccount } from "thirdweb/react";
-import { Eye, EyeOff, Copy, QrCode, Check, ArrowUpRight } from "lucide-react";
+import { Eye, EyeOff, Copy, QrCode, Check, ArrowUpRight, Palette } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -55,6 +55,7 @@ export function PurposeCard({ address, onShowQR }: Props) {
   const [copied, setCopied] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
   const [qrOpen, setQrOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
@@ -232,10 +233,25 @@ export function PurposeCard({ address, onShowQR }: Props) {
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           </button>
+          <button
+            onClick={() => setDesignOpen(true)}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/20 bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            aria-label="Change card design"
+          >
+            <Palette className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="space-y-3">
-          <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Make it yours</p>
+      </div>
+
+      <Dialog open={designOpen} onOpenChange={setDesignOpen}>
+        <DialogContent className="max-w-md border-border bg-card text-card-foreground">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-2xl leading-none">CARD DESIGN</DialogTitle>
+            <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              Pick a finish. Your whole app follows it.
+            </DialogDescription>
+          </DialogHeader>
           <div className="grid grid-cols-3 gap-3" role="group" aria-label="Card designs">
             {VARIANTS.map((item) => (
               <button
@@ -245,7 +261,7 @@ export function PurposeCard({ address, onShowQR }: Props) {
                 aria-pressed={variant === item.id}
                 className="group min-w-0 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
               >
-                <div className={`purpose-card-swatch ${variantStyles(item.id).shell} relative aspect-[1.586/1] overflow-hidden rounded-[10px] transition-transform group-hover:-translate-y-1 ${variant === item.id ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""}`}>
+                <div className={`purpose-card-swatch ${variantStyles(item.id).shell} relative aspect-[1.586/1] overflow-hidden rounded-[10px] transition-transform group-hover:-translate-y-1 ${variant === item.id ? "ring-2 ring-primary ring-offset-4 ring-offset-card" : ""}`}>
                   <div className="purpose-card-art" aria-hidden="true"><div className="purpose-card-orbit purpose-card-orbit--one" /><span className="purpose-card-watermark">P</span></div>
                   <div className="relative flex h-full flex-col justify-between p-2.5">
                     <span className="font-display text-[8px] tracking-tight">PURPOSE</span>
@@ -257,8 +273,8 @@ export function PurposeCard({ address, onShowQR }: Props) {
               </button>
             ))}
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
         <DialogContent className="max-w-md border-border bg-card p-0 text-card-foreground overflow-hidden">
