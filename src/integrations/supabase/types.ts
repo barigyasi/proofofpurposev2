@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_role_revocations: {
+        Row: {
+          revoked_at: string
+          user_id: string
+          wallet_address: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          revoked_at?: string
+          user_id: string
+          wallet_address?: string | null
+        }
+        Update: {
+          revoked_at?: string
+          user_id?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
       blog_post_views: {
         Row: {
           id: string
@@ -637,6 +656,25 @@ export type Database = {
           updated_at?: string
           vote_contract_address?: string | null
           vote_token_address?: string | null
+        }
+        Relationships: []
+      }
+      internal_secrets: {
+        Row: {
+          created_at: string
+          name: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          value?: string
         }
         Relationships: []
       }

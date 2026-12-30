@@ -6,6 +6,7 @@
 // Invoked from DB triggers via pg_net OR directly from edge functions/UI.
 
 import { brutalShell, brutalRow, escapeHtml } from "../_shared/brutalEmail.ts";
+import { getCaller, isPrivileged, serviceClient } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +30,29 @@ interface Payload {
   intro?: string;
   ctaUrl?: string;
   ctaLabel?: string;
+}
+
+const KINDS: Kind[] = ["profile", "waitlist", "application", "generic"];
+const WALLET_RE = /^0x[a-fA-F0-9]{40}$/;
+
+function clip(v: unknown, max: number): string | undefined {
+  return typeof v === "string" && v ? v.slice(0, max) : undefined;
+}
+
+// Alerts are raised by the database itself, which sends a key only it and the
+// backend can read. Admins and other backend functions are also accepted.
+let cachedSecret: string | null = null;
+async function isTrustedSender(req: Request): Promise<boolean> {
+  const given = req.headers.get("x-internal-secret") ?? "";
+  if (given) {
+    if (!cachedSecret) {
+      const { data } = await serviceClient()
+        .from("internal_secrets").select("value").eq("name", "admin_notify").maybeSingle();
+      cachedSecret = data?.value ? String(data.value) : null;
+    }
+    if (cachedSecret && given === cachedSecret) return true;
+  }
+  return isPrivileged(await getCaller(req));
 }
 
 // Links in alert emails may only point at our own site.
@@ -59,7 +83,9 @@ function buildEmail(p: Payload): { subject: string; html: string; text: string }
     const email = r.email || "—";
     const subject = p.subject ?? `New wallet → ${shortAddr(wallet)}`;
     const rows = [
-      brutalRow("Wallet", `<a href="https://basescan.org/address/${wallet}" style="color:#ffff00;text-decoration:none;font-family:'JetBrains Mono','Courier New',monospace;">${escapeHtml(wallet)}</a>`),
+      brutalRow("Wallet", WALLET_RE.test(wallet)
+        ? `<a href="https://basescan.org/address/${wallet}" style="color:#ffff00;text-decoration:none;font-family:'JetBrains Mono','Courier New',monospace;">${escapeHtml(wallet)}</a>`
+        : escapeHtml(wallet)),
       brutalRow("Display", escapeHtml(String(display))),
       brutalRow("Email", escapeHtml(String(email))),
       brutalRow("Created", new Date(String(r.created_at ?? Date.now())).toUTCString()),
@@ -116,7 +142,7 @@ function buildEmail(p: Payload): { subject: string; html: string; text: string }
     const rows = Object.entries(r)
       .filter(([k]) => !["id", "updated_at"].includes(k))
       .slice(0, 12)
-      .map(([k, v]) => brutalRow(k, escapeHtml(String(v ?? "—"))))
+      .map(([k, v]) => brutalRow(escapeHtml(k.slice(0, 60)), escapeHtml(String(v ?? "—").slice(0, 2000))))
       .join("");
     return {
       subject,
@@ -142,8 +168,9 @@ function buildEmail(p: Payload): { subject: string; html: string; text: string }
       title: subject,
       eyebrow: "ADMIN",
       heading: p.heading ?? "Notification",
-      intro: p.intro ?? "An event occurred in the system.",
-      rowsHtml: Object.entries(r).map(([k, v]) => brutalRow(k, escapeHtml(String(v ?? "—")))).join(""),
+      intro: escapeHtml(p.intro ?? "An event occurred in the system."),
+      rowsHtml: Object.entries(r).slice(0, 20)
+        .map(([k, v]) => brutalRow(escapeHtml(k.slice(0, 60)), escapeHtml(String(v ?? "—").slice(0, 2000)))).join(""),
       ctaUrl: safeCtaUrl(p.ctaUrl),
       ctaLabel: p.ctaLabel,
     }),
@@ -155,8 +182,21 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     if (!RESEND_API_KEY) return json({ error: "RESEND_API_KEY missing" }, 500);
-    const body = (await req.json().catch(() => ({}))) as Payload;
-    if (!body || !body.kind) return json({ error: "kind required" }, 400);
+    if (!(await isTrustedSender(req))) return json({ error: "Forbidden" }, 403);
+    const raw = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!raw || !KINDS.includes(raw.kind as Kind)) return json({ error: "kind required" }, 400);
+    const record = raw.record && typeof raw.record === "object" && !Array.isArray(raw.record)
+      ? (raw.record as Record<string, unknown>)
+      : {};
+    const body: Payload = {
+      kind: raw.kind as Kind,
+      record,
+      subject: clip(raw.subject, 200)?.replace(/[\r\n]+/g, " "),
+      heading: clip(raw.heading, 120),
+      intro: clip(raw.intro, 1000),
+      ctaUrl: clip(raw.ctaUrl, 500),
+      ctaLabel: clip(raw.ctaLabel, 60),
+    };
 
     const { subject, html, text } = buildEmail(body);
 

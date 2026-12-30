@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSessionRoles } from "@/hooks/useSessionRoles";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { toCsv, downloadCsv, todayStamp } from "@/lib/csv";
 
 type Signup = {
   id: string;
@@ -43,18 +44,9 @@ export default function AdminWaitlist() {
 
   function exportCsv() {
     if (!rows?.length) return;
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const header = "name,city,email,created_at\n";
-    const body = rows
-      .map((r) => [r.name, r.city, r.email, r.created_at].map(esc).join(","))
-      .join("\n");
-    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // Shared export helper neutralises cells that a spreadsheet would run as formulas.
+    const csv = toCsv(rows as unknown as Record<string, unknown>[], ["name", "city", "email", "created_at"]);
+    downloadCsv(`waitlist-${todayStamp()}.csv`, csv);
   }
 
   if (isLoading || !session || !roles.includes("admin")) return null;

@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
     if (
       typeof walletAddress !== "string" ||
       !WALLET_RE.test(walletAddress) ||
-      typeof userId !== "string"
+      typeof userId !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(userId)
     ) {
       return new Response(JSON.stringify({ error: "Invalid input" }), {
         status: 400,
@@ -71,6 +72,20 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+    // An admin who was removed is not put back by signing in again; another
+    // admin has to restore them.
+    const { data: revoked, error: revErr } = await admin
+      .from("admin_role_revocations")
+      .select("user_id")
+      .or(`user_id.eq.${userId},wallet_address.eq.${wallet}`)
+      .limit(1);
+    if (revErr) throw revErr;
+    if (revoked && revoked.length > 0) {
+      return new Response(JSON.stringify({ granted: false, revoked: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { error } = await admin
       .from("user_roles")
       .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });

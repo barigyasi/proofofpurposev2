@@ -1,7 +1,7 @@
 import { createPublicClient, createWalletClient, http } from "https://esm.sh/viem@2.21.45";
 import { privateKeyToAccount } from "https://esm.sh/viem@2.21.45/accounts";
 import { base } from "https://esm.sh/viem@2.21.45/chains";
-import { getCaller, isPrivileged } from "../_shared/auth.ts";
+import { getCaller, isPrivileged, serviceClient } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
     const { bountyId, walletAddress } = await req.json();
     if (
       typeof bountyId !== "number" ||
+      !Number.isSafeInteger(bountyId) ||
+      bountyId < 0 ||
       typeof walletAddress !== "string" ||
       !WALLET_RE.test(walletAddress)
     ) {
@@ -49,6 +51,22 @@ Deno.serve(async (req) => {
     if (!caller) return json({ error: "Unauthorized" }, 401);
     if (!isPrivileged(caller) && caller.kind === "user" && caller.wallet !== walletAddress.toLowerCase()) {
       return json({ error: "Forbidden" }, 403);
+    }
+
+    // People can only be added to a bounty that is listed and open for
+    // sign-ups, and that they asked to join. Admins may add to any bounty.
+    if (!isPrivileged(caller)) {
+      const db = serviceClient();
+      const { data: bounty } = await db
+        .from("bounties").select("id, status")
+        .eq("on_chain_id", bountyId).maybeSingle();
+      if (!bounty || bounty.status !== "open") {
+        return json({ error: "This bounty is not open for sign-ups" }, 403);
+      }
+      const { data: signup } = await db
+        .from("bounty_signups").select("id")
+        .eq("bounty_id", bounty.id).ilike("wallet_address", walletAddress).maybeSingle();
+      if (!signup) return json({ error: "Sign up for this bounty first" }, 403);
     }
 
     const pk = Deno.env.get("BOUNTY_ADMIN_PRIVATE_KEY");

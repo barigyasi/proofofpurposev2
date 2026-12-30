@@ -117,9 +117,16 @@ Deno.serve(async (req) => {
     }
     if (!donation && !txHashIn) return json({ error: "donation not found" }, 404);
 
-    const txHash = (donation?.tx_hash && TX_RE.test(donation.tx_hash)
-      ? donation.tx_hash.toLowerCase()
-      : txHashIn) as `0x${string}` | null;
+    // A recorded donation is only ever checked against its own transaction —
+    // a caller cannot pair someone's record with a different payment.
+    const ownHash = donation?.tx_hash && TX_RE.test(donation.tx_hash)
+      ? (donation.tx_hash.toLowerCase() as `0x${string}`)
+      : null;
+    if (donation && !ownHash) return json({ error: "donation has no transaction to verify" }, 400);
+    if (donation && txHashIn && txHashIn !== ownHash) {
+      return json({ error: "transaction does not match this donation" }, 400);
+    }
+    const txHash = ownHash ?? txHashIn;
     if (!txHash) return json({ error: "donation has no transaction to verify" }, 400);
 
     // Prove the payment on-chain before anything is recorded as paid or minted.
@@ -131,7 +138,9 @@ Deno.serve(async (req) => {
     );
     if (!verified) return json({ error: "donation could not be verified on-chain" }, 400);
 
-    if (donation) {
+    if (donation && donation.status === "confirmed") {
+      // Already confirmed from the chain — nothing about the record changes.
+    } else if (donation) {
       await supabase.from("donations").update({
         status: "confirmed",
         amount_usdc: verified.amountUsdc,

@@ -36,6 +36,20 @@
       "when": 1798648712906,
       "tag": "0004_allow_vote_tally_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798651301495,
+      "tag": "0005_close_remaining_access_gaps",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798651375809,
+      "tag": "0006_admin_revocations_policy_perf",
+      "breakpoints": true
     }
   ]
 }

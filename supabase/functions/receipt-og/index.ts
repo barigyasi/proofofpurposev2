@@ -1,9 +1,50 @@
 // Crawler-friendly OG renderer for /receipts/:id share links.
 // Browsers get a 302 to the SPA route; crawlers get static HTML with og:* tags.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createPublicClient, http } from "npm:viem@2.21.40";
+import { base } from "npm:viem@2.21.40/chains";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const RECEIPT_NFT_ADDRESS = (Deno.env.get("RECEIPT_NFT_ADDRESS") ?? "").toLowerCase();
+const RPC_URL = Deno.env.get("BASE_RPC_URL") ?? "https://mainnet.base.org";
+
+const getReceiptAbi = [
+  {
+    type: "function",
+    name: "getReceipt",
+    stateMutability: "view",
+    inputs: [{ name: "tokenId", type: "uint256" }],
+    outputs: [
+      {
+        type: "tuple",
+        components: [
+          { name: "champion", type: "address" },
+          { name: "vendor", type: "address" },
+          { name: "usdcAmount", type: "uint256" },
+          { name: "purposeAmount", type: "uint256" },
+          { name: "chargeId", type: "bytes32" },
+          { name: "settledAt", type: "uint64" },
+          { name: "championName", type: "string" },
+          { name: "vendorName", type: "string" },
+        ],
+      },
+    ],
+  },
+] as const;
+
+async function readPublicReceipt(tokenId: bigint): Promise<{ usdcAmount: bigint; purposeAmount: bigint } | null> {
+  if (!/^0x[a-f0-9]{40}$/.test(RECEIPT_NFT_ADDRESS)) return null;
+  try {
+    const client = createPublicClient({ chain: base, transport: http(RPC_URL) });
+    const r = await client.readContract({
+      address: RECEIPT_NFT_ADDRESS as `0x${string}`,
+      abi: getReceiptAbi,
+      functionName: "getReceipt",
+      args: [tokenId],
+    });
+    return { usdcAmount: r.usdcAmount, purposeAmount: r.purposeAmount };
+  } catch {
+    return null;
+  }
+}
 
 const CRAWLER_UA = /facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Pinterest|redditbot|Embedly|Googlebot|bingbot|Applebot|Yandex|DuckDuckBot|SkypeUriPreview|vkShare|W3C_Validator|baiduspider|bot|crawler|spider/i;
 
@@ -74,25 +115,18 @@ Deno.serve(async (req) => {
   let title = "POP Receipt — Proof of Purpose";
   let description = "On-chain donation receipt minted on Base. Verifiable forever.";
 
-  if (idParam && /^\d+$/.test(idParam)) {
-    try {
-      const sb = createClient(SUPABASE_URL, SERVICE_KEY);
-      const { data } = await sb
-        .from("vendor_charges")
-        .select("purpose_amount_wei, usdc_payout, vendor_wallet, captured_at, memo")
-        .eq("receipt_token_id", Number(idParam))
-        .maybeSingle();
-      if (data) {
-        const purpose = Number(data.purpose_amount_wei ?? 0) / 1e18;
-        title = `POP Receipt #${idParam} — ${purpose.toFixed(2)} $PURPOSE`;
-        const usdc = data.usdc_payout ? ` · ${Number(data.usdc_payout).toFixed(2)} USDC settled` : "";
-        description = `On-chain proof of a community redemption on Base.${usdc} Verifiable forever at popmgm.org.`;
-      } else {
-        title = `POP Receipt #${idParam} — Proof of Purpose`;
-        description = `On-chain donation receipt #${idParam} minted on Base. Verifiable forever.`;
-      }
-    } catch (_e) {
-      // fall through to defaults
+  if (safeId) {
+    title = `POP Receipt #${safeId} — Proof of Purpose`;
+    description = `On-chain receipt #${safeId} minted on Base. Verifiable forever.`;
+    // Amounts are read from the public receipt on Base — never from the
+    // private sales records.
+    const receipt = await readPublicReceipt(BigInt(safeId));
+    if (receipt) {
+      const purpose = Number(receipt.purposeAmount) / 1e18;
+      const usdc = Number(receipt.usdcAmount) / 1e6;
+      title = `POP Receipt #${safeId} — ${purpose.toFixed(2)} $PURPOSE`;
+      const settled = usdc > 0 ? ` · ${usdc.toFixed(2)} USDC settled` : "";
+      description = `On-chain proof of a community redemption on Base.${settled} Verifiable forever at popmgm.org.`;
     }
   }
 
